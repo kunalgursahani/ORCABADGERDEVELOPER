@@ -2,8 +2,8 @@ import { Metadata } from 'next'
 
 export const metadata: Metadata = {
     title: "Shared Ownership Program | Orcabadger Developers",
-    description: "Learn about Orcabadger Developers' Shared Ownership Program - an innovative way to own premium property collaboratively with legal clarity.",
-    keywords: ["Shared Ownership", "Property Investment", "Orcabadger Developers", "Collaborative Ownership", "Real Estate India"],
+    description: "Explore Orcabadger Developers' Shared Ownership Program for plots, residential flats, villas, and commercial properties — with member access, FAQs, and enquiries.",
+    keywords: ["Shared Ownership", "Co-ownership Plots", "Shared Flat Ownership", "Shared Villa Ownership", "Commercial Co-ownership", "Orcabadger Developers", "Real Estate India"],
 }
 
 export default function SharedOwnershipLayout({

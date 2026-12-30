@@ -3,16 +3,71 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 
-export default function EnquiryForm({ project = 'Shared Ownership' }: { project?: string }) {
+interface EnquiryFormProps {
+    project?: string;
+    defaultName?: string;
+    defaultEmail?: string;
+    defaultMessage?: string;
+    defaultPropertyType?: string;
+    showPropertyType?: boolean;
+    targetTable?: 'enquiries' | 'shared_ownership_enquiries';
+    userId?: string | null;
+    listingId?: string | null;
+    listingTitle?: string | null;
+    onSubmitted?: (details: { project: string; propertyType: string; message: string }) => void;
+}
+
+export default function EnquiryForm({
+    project = 'Shared Ownership',
+    defaultName = '',
+    defaultEmail = '',
+    defaultMessage = '',
+    defaultPropertyType = 'Undecided',
+    showPropertyType = false,
+    targetTable = 'enquiries',
+    userId = null,
+    listingId = null,
+    listingTitle = null,
+    onSubmitted
+}: EnquiryFormProps) {
     const [loading, setLoading] = useState(false);
     const [submitted, setSubmitted] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [formData, setFormData] = useState({
-        name: '',
-        email: '',
+        name: defaultName,
+        email: defaultEmail,
         phone: '',
-        message: ''
+        propertyType: defaultPropertyType,
+        message: defaultMessage
     });
+
+    useEffect(() => {
+        if (defaultName || defaultEmail) {
+            setFormData((prev) => ({
+                ...prev,
+                name: prev.name || defaultName,
+                email: prev.email || defaultEmail
+            }));
+        }
+    }, [defaultName, defaultEmail]);
+
+    useEffect(() => {
+        if (defaultMessage) {
+            setFormData((prev) => ({
+                ...prev,
+                message: defaultMessage
+            }));
+        }
+    }, [defaultMessage]);
+
+    useEffect(() => {
+        if (defaultPropertyType) {
+            setFormData((prev) => ({
+                ...prev,
+                propertyType: defaultPropertyType
+            }));
+        }
+    }, [defaultPropertyType]);
 
     useEffect(() => {
         if (submitted) {
@@ -23,7 +78,9 @@ export default function EnquiryForm({ project = 'Shared Ownership' }: { project?
         }
     }, [submitted]);
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const handleChange = (
+        e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+    ) => {
         setFormData({
             ...formData,
             [e.target.name]: e.target.value
@@ -35,32 +92,71 @@ export default function EnquiryForm({ project = 'Shared Ownership' }: { project?
         setLoading(true);
         setError(null);
 
+        const resolvedProject = showPropertyType
+            ? `${project} (${formData.propertyType})`
+            : project;
+
         try {
-            const { error } = await supabase
-                .from('enquiries')
-                .insert([
+            if (targetTable === 'shared_ownership_enquiries') {
+                const { error } = await supabase.from('shared_ownership_enquiries').insert([
                     {
-                        ...formData,
-                        project: project
+                        user_id: userId ?? null,
+                        listing_id: listingId ?? null,
+                        listing_title: listingTitle ?? null,
+                        name: formData.name.trim(),
+                        email: formData.email.trim(),
+                        phone: formData.phone.trim(),
+                        property_type: formData.propertyType,
+                        message: formData.message.trim() || null
                     }
                 ]);
+                if (error) throw error;
+            } else {
+                const { error } = await supabase.from('enquiries').insert([
+                    {
+                        name: formData.name,
+                        email: formData.email,
+                        phone: formData.phone,
+                        message: formData.message,
+                        project: resolvedProject
+                    }
+                ]);
+                if (error) throw error;
+            }
 
-            if (error) throw error;
+            onSubmitted?.({
+                project: resolvedProject,
+                propertyType: formData.propertyType,
+                message: formData.message
+            });
 
             setSubmitted(true);
-            setFormData({ name: '', email: '', phone: '', message: '' });
+            setFormData({
+                name: defaultName,
+                email: defaultEmail,
+                phone: '',
+                propertyType: defaultPropertyType,
+                message: ''
+            });
         } catch (err: any) {
-            // Check if error is returned from supabase object directly as `err.message` or `err.details`
             console.error('Error submitting form - Full object:', JSON.stringify(err, null, 2));
-            if (err?.message) {
-                console.error('Error Message:', err.message);
+            const rawMsg = err?.message || err?.details || '';
+            if (
+                rawMsg.toLowerCase().includes('relation') ||
+                rawMsg.toLowerCase().includes('could not find the table') ||
+                rawMsg.toLowerCase().includes('schema cache')
+            ) {
+                setError(
+                    'Enquiries table is not set up in Supabase yet. Run supabase/shared_ownership_schema.sql in Supabase SQL Editor.'
+                );
+            } else if (err?.message) {
                 setError(`Error: ${err.message}`);
             } else if (err?.details) {
-                console.error('Error Details:', err.details);
                 setError(`Error details: ${err.details}`);
             } else {
-                console.error('Raw Error:', err);
-                setError('Something went wrong. Please check if the table exists and RLS policies allow insertion. Check console for details.');
+                setError(
+                    'Something went wrong. Please check if the table exists and RLS policies allow insertion.'
+                );
             }
         } finally {
             setLoading(false);
@@ -90,6 +186,11 @@ export default function EnquiryForm({ project = 'Shared Ownership' }: { project?
 
     return (
         <form onSubmit={handleSubmit} className="premium-form">
+            {listingTitle && (
+                <div className="so-notice-banner so-linked-listing-note">
+                    Enquiring about: <strong>{listingTitle}</strong>
+                </div>
+            )}
             <div className="form-group">
                 <label htmlFor="name">Full Name</label>
                 <input
@@ -128,6 +229,24 @@ export default function EnquiryForm({ project = 'Shared Ownership' }: { project?
                     />
                 </div>
             </div>
+            {showPropertyType && (
+                <div className="form-group">
+                    <label htmlFor="propertyType">Property Category</label>
+                    <select
+                        id="propertyType"
+                        name="propertyType"
+                        value={formData.propertyType}
+                        onChange={handleChange}
+                        className="so-select-input"
+                    >
+                        <option value="Undecided">Undecided / General Enquiry</option>
+                        <option value="Plot">Plot &amp; Land</option>
+                        <option value="Flat">Residential Flat</option>
+                        <option value="Villa">Residential Villa</option>
+                        <option value="Commercial">Commercial Property</option>
+                    </select>
+                </div>
+            )}
             <div className="form-group">
                 <label htmlFor="message">Message (Optional)</label>
                 <textarea
