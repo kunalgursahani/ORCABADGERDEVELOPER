@@ -51,6 +51,7 @@ export default function Navbar() {
                     <a href="/#concept" onClick={() => setMenuOpen(false)}>Concept</a>
                     <a href="/#philosophy" onClick={() => setMenuOpen(false)}>Philosophy</a>
                     <a href="/#about" onClick={() => setMenuOpen(false)}>About</a>
+                    <Link href="/shared-ownership" onClick={() => setMenuOpen(false)}>Shared Ownership</Link>
 
                     <div className="nav-dropdown">
                         <button className="nav-dropdown-trigger nav-highlight">
@@ -62,7 +63,7 @@ export default function Navbar() {
                         <div className="nav-dropdown-content">
                             <Link href="/shared-ownership" onClick={() => setMenuOpen(false)}>
                                 <span className="dropdown-title">Shared Ownership</span>
-                                <span className="dropdown-desc">Collaborative property acquisition</span>
+                                <span className="dropdown-desc">Co-own plots, flats, villas &amp; commercial properties</span>
                             </Link>
                             <Link href="/signature" onClick={() => setMenuOpen(false)}>
                                 <span className="dropdown-title">Signature Desk</span>
@@ -72,7 +73,7 @@ export default function Navbar() {
                     </div>
 
                     <Link href="/testimonials" onClick={() => setMenuOpen(false)}>Testimonials</Link>
-                    <a href="#contact" className="nav-cta" onClick={() => setMenuOpen(false)}>Contact Us</a>
+                    <a href="/#contact" className="nav-cta" onClick={() => setMenuOpen(false)}>Contact Us</a>
                     <ThemeToggle />
                 </div>
             </nav>
